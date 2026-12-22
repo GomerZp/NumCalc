@@ -12,10 +12,11 @@ use crate::skins::{self, Shape, SKINS};
 use std::cell::RefCell;
 use std::mem::{size_of, zeroed};
 use std::ptr::{null, null_mut};
-use std::sync::atomic::{AtomicIsize, Ordering};
+use std::sync::atomic::{AtomicBool, AtomicIsize, AtomicU32, Ordering};
 use windows_sys::Win32::Foundation::*;
 use windows_sys::Win32::Globalization::GetUserDefaultUILanguage;
 use windows_sys::Win32::Graphics::Gdi::*;
+use windows_sys::Win32::System::SystemInformation::GetTickCount;
 use windows_sys::Win32::System::DataExchange::*;
 use windows_sys::Win32::System::LibraryLoader::GetModuleHandleW;
 use windows_sys::Win32::System::Memory::*;
@@ -30,6 +31,8 @@ use windows_sys::Win32::UI::WindowsAndMessaging::*;
 
 const WM_TOGGLE: u32 = WM_APP + 1;
 const TIMER_NUMLOCK: usize = 1;
+const WM_CHECK_NUMLOCK: u32 = WM_APP + 3;
+const WM_NUMPAD_IS: u32 = WM_APP + 4;
 const WM_TRAY: u32 = WM_APP + 2;
 const ID_SHOW: usize = 1;
 const ID_EXIT: usize = 2;
@@ -80,8 +83,14 @@ const B_MIN: usize = 4;
 const B_CLOSE: usize = 5;
 
 static MAIN: AtomicIsize = AtomicIsize::new(0);
-/// Код, не назначенный ни одной клавише
-const VK_PROBE: u16 = 0xE8;
+/// Метка своих нажатий: перехват их узнаёт и дальше не отдаёт.
+const OWN_KEY: usize = 0x4E43_4C43;
+/// Скан-код «1» на цифровом блоке.
+const SCAN_NUMPAD_1: u8 = 0x4F;
+/// Когда началась проверка NumLock (0 — не идёт) и сколько раз подряд исправляли.
+static CHECK_SINCE: AtomicU32 = AtomicU32::new(0);
+static CHECK_AGAIN: AtomicBool = AtomicBool::new(false);
+static CHECK_TRIES: AtomicU32 = AtomicU32::new(0);
 // отдельно от STATE: перехват может сработать, пока состояние занято
 thread_local!(static DETECTOR: RefCell<Detector> = const { RefCell::new(Detector::new(Hotkey::NumLock)) });
 
@@ -205,6 +214,12 @@ unsafe fn set_window_text(h: HWND, s: &str) {
 unsafe extern "system" fn hook(code: i32, wp: WPARAM, lp: LPARAM) -> LRESULT {
     if code >= 0 {
         let k = &*(lp as *const KBDLLHOOKSTRUCT);
+        if k.dwExtraInfo == OWN_KEY {
+            if k.scanCode == SCAN_NUMPAD_1 as u32 && k.flags & LLKHF_UP == 0 {
+                PostMessageW(MAIN.load(Ordering::Relaxed), WM_NUMPAD_IS, (k.vkCode == VK_NUMPAD1 as u32) as usize, 0);
+            }
+            return 1;
+        }
         if k.flags & LLKHF_INJECTED == 0 {
             let down = wp as u32 == WM_KEYDOWN || wp as u32 == WM_SYSKEYDOWN;
             let key = match k.vkCode as u16 {
@@ -215,6 +230,9 @@ unsafe extern "system" fn hook(code: i32, wp: WPARAM, lp: LPARAM) -> LRESULT {
             let reaction = DETECTOR.with(|d| d.borrow_mut().key(key, down, k.time, GetDoubleClickTime()));
             if reaction.call {
                 PostMessageW(MAIN.load(Ordering::Relaxed), WM_TOGGLE, 0, 0);
+            }
+            if reaction.restore {
+                PostMessageW(MAIN.load(Ordering::Relaxed), WM_CHECK_NUMLOCK, 0, 0);
             }
             if reaction.swallow {
                 return 1;
@@ -230,21 +248,51 @@ unsafe fn apply_hotkey(h: HWND, hotkey: Hotkey) {
     tray(h, NIM_MODIFY);
 }
 
-unsafe fn tap(vk: u16, scan: u8, flags: u32) {
-    keybd_event(vk as u8, scan, flags, 0);
-    keybd_event(vk as u8, scan, flags | KEYEVENTF_KEYUP, 0);
+unsafe fn tap(vk: u16, scan: u8, flags: u32, mark: usize) {
+    keybd_event(vk as u8, scan, flags, mark);
+    keybd_event(vk as u8, scan, flags | KEYEVENTF_KEYUP, mark);
 }
 
-/// NumLock мог выключиться мимо перехвата (окно администратора, другая программа).
-/// GetKeyState верен только в момент получения клавиатурного сообщения, поэтому
-/// шлём себе пустую клавишу и проверяем состояние, когда она придёт.
-unsafe fn probe_numlock() {
-    tap(VK_PROBE, 0, 0);
+/// Проверяет, печатает ли цифровой блок цифры. У Windows два состояния NumLock: одно видно
+/// программам, другое решает, цифры или стрелки. Второе узнаётся только нажатием: шлём «1»
+/// цифрового блока, а перехват сообщает, во что она превратилась (WM_NUMPAD_IS), и глотает её.
+unsafe fn check_numlock(h: HWND) {
+    let now = GetTickCount().max(1);
+    let since = CHECK_SINCE.load(Ordering::Relaxed);
+    if since != 0 && now.wrapping_sub(since) < 1000 {
+        CHECK_AGAIN.store(true, Ordering::Relaxed);
+        return;
+    }
+    // с Shift цифровой блок и должен давать стрелки — проверим позже
+    if GetAsyncKeyState(VK_SHIFT as i32) < 0 {
+        SetTimer(h, TIMER_NUMLOCK, 100, None);
+        return;
+    }
+    CHECK_SINCE.store(now, Ordering::Relaxed);
+    tap(0, SCAN_NUMPAD_1, KEYEVENTF_SCANCODE, OWN_KEY);
 }
 
-unsafe fn ensure_numlock_on() {
-    if GetKeyState(VK_NUMLOCK as i32) & 1 == 0 {
-        tap(VK_NUMLOCK, 0x45, KEYEVENTF_EXTENDEDKEY);
+/// Ответ перехвата: digits — цифровой блок печатает цифры.
+unsafe fn numpad_is(h: HWND, digits: bool) {
+    // наш поток не видит переключений в других программах, а новый получает текущее состояние
+    let reported = std::thread::spawn(|| GetKeyState(VK_NUMLOCK as i32) & 1 != 0).join().unwrap_or(true);
+    if digits != reported {
+        // проглоченное нажатие меняет только цифровой блок
+        tap(VK_NUMLOCK, 0x45, KEYEVENTF_EXTENDEDKEY, OWN_KEY);
+    }
+    if !reported {
+        // обычное меняет оба состояния
+        tap(VK_NUMLOCK, 0x45, KEYEVENTF_EXTENDEDKEY, 0);
+    }
+    CHECK_SINCE.store(0, Ordering::Relaxed);
+    let fixed = digits != reported || !reported;
+    let tries = if fixed { CHECK_TRIES.fetch_add(1, Ordering::Relaxed) + 1 } else { 0 };
+    if !fixed || tries > 3 {
+        CHECK_TRIES.store(0, Ordering::Relaxed);
+    }
+    // после исправления убеждаемся, что помогло
+    if CHECK_AGAIN.swap(false, Ordering::Relaxed) || (fixed && tries <= 3) {
+        check_numlock(h);
     }
 }
 
@@ -1628,12 +1676,11 @@ unsafe fn hit_test(h: HWND, lp: LPARAM) -> u32 {
 unsafe extern "system" fn wndproc(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> LRESULT {
     match msg {
         WM_TOGGLE => toggle(h),
-        // повторяем, пока окно действительно не станет передним
+        WM_CHECK_NUMLOCK => check_numlock(h),
+        WM_NUMPAD_IS => numpad_is(h, wp != 0),
         WM_TIMER if wp == TIMER_NUMLOCK => {
-            if GetForegroundWindow() == h {
-                KillTimer(h, TIMER_NUMLOCK);
-                probe_numlock();
-            }
+            KillTimer(h, TIMER_NUMLOCK);
+            check_numlock(h);
         }
         WM_TRAY => match lp as u32 {
             WM_LBUTTONUP => show(h),
@@ -1690,12 +1737,8 @@ unsafe extern "system" fn wndproc(h: HWND, msg: u32, wp: WPARAM, lp: LPARAM) -> 
             draw_item(&*(lp as *const DRAWITEMSTRUCT));
             return 1;
         }
-        WM_ACTIVATE if wp & 0xFFFF == 0 => {
-            KillTimer(h, TIMER_NUMLOCK);
-        }
-        WM_ACTIVATE => {
-            // фокус ещё не установлен: проверим NumLock, когда окно закончит становиться активным
-            SetTimer(h, TIMER_NUMLOCK, 30, None);
+        WM_ACTIVATE if wp & 0xFFFF != 0 => {
+            PostMessageW(h, WM_CHECK_NUMLOCK, 0, 0);
             refresh_materials();
             SetFocus(target());
         }
@@ -1752,8 +1795,6 @@ pub fn run() {
             return;
         }
         SetProcessDPIAware();
-        // у только что запущенной программы состояние верное; дальше его хранит перехват
-        ensure_numlock_on();
         let instance = GetModuleHandleW(null());
         // значок с номером 1 из ресурсов программы
         let icon = LoadIconW(instance, 1 as *const u16);
@@ -1854,6 +1895,7 @@ pub fn run() {
         if SetWindowsHookExW(WH_KEYBOARD_LL, Some(hook), instance, 0) == 0 {
             MessageBoxW(h, wide(tr("Не удалось перехватить клавишу вызова")).as_ptr(), wide("NumCalc").as_ptr(), MB_ICONERROR);
         }
+        PostMessageW(h, WM_CHECK_NUMLOCK, 0, 0);
         // при автозапуске окно не показываем
         if !std::env::args().any(|a| a == "--tray") {
             show(h);
@@ -1861,8 +1903,8 @@ pub fn run() {
 
         let mut m: MSG = zeroed();
         while GetMessageW(&mut m, 0, 0, 0) > 0 {
-            if (m.message == WM_KEYDOWN || m.message == WM_SYSKEYDOWN) && m.wParam == VK_PROBE as usize {
-                ensure_numlock_on();
+            // своё проверочное нажатие, если перехват его почему-то пропустил
+            if (WM_KEYFIRST..=WM_KEYLAST).contains(&m.message) && GetMessageExtraInfo() as usize == OWN_KEY {
                 continue;
             }
             if (m.message == WM_KEYDOWN || m.message == WM_SYSKEYDOWN) && on_key(h, &m) {

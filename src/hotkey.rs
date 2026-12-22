@@ -43,6 +43,8 @@ pub struct Reaction {
     pub call: bool,
     /// не отдавать клавишу другим программам
     pub swallow: bool,
+    /// NumLock отпущен: вернуть его во включённое состояние
+    pub restore: bool,
 }
 
 pub struct Detector {
@@ -60,19 +62,21 @@ impl Detector {
     /// time — миллисекунды, double — наибольший промежуток двойного нажатия.
     pub fn key(&mut self, key: Pressed, down: bool, time: u32, double: u32) -> Reaction {
         let wanted = if self.hotkey == Hotkey::ScrollLock { Pressed::ScrollLock } else { Pressed::NumLock };
+        // NumLock нельзя глотать: Windows всё равно переключит цифровой блок на стрелки,
+        // хотя сообщит, что NumLock включён. Пропускаем и после отпускания возвращаем.
+        let restore = key == Pressed::NumLock && !down;
         if key != wanted {
             // другая клавиша между двумя нажатиями — это не двойное
             if down {
                 self.first = None;
             }
-            // NumLock всегда остаётся включённым: его нажатия до Windows не доходят
-            return Reaction { call: false, swallow: key == Pressed::NumLock };
+            return Reaction { restore, ..Reaction::default() };
         }
         // удержание присылает повторные нажатия
         let fresh = down && !self.held;
         self.held = down;
         if self.hotkey != Hotkey::DoubleNumLock {
-            return Reaction { call: fresh, swallow: true };
+            return Reaction { call: fresh, swallow: key == Pressed::ScrollLock, restore };
         }
         if fresh {
             self.second = self.first.map_or(false, |t| time.wrapping_sub(t) <= double);
@@ -80,7 +84,7 @@ impl Detector {
         }
         let call = !down && self.second;
         self.second &= down;
-        Reaction { call, swallow: true }
+        Reaction { call, swallow: false, restore }
     }
 }
 
@@ -101,12 +105,13 @@ mod tests {
     #[test]
     fn single() {
         for (hotkey, key, other) in [(Hotkey::NumLock, NumLock, ScrollLock), (Hotkey::ScrollLock, ScrollLock, NumLock)] {
-            assert_eq!(play(hotkey, &[(key, true, 0), (key, false, 50)]), (1, 2));
+            // глотаем только Scroll Lock
+            let own = if key == ScrollLock { 1 } else { 0 };
+            assert_eq!(play(hotkey, &[(key, true, 0), (key, false, 50)]), (1, 2 * own));
             // удержание — один вызов
-            assert_eq!(play(hotkey, &[(key, true, 0), (key, true, 500), (key, true, 530), (key, false, 550)]), (1, 4));
-            assert_eq!(play(hotkey, &[(key, true, 0), (key, false, 50), (key, true, 100), (key, false, 150)]), (2, 4));
-            let swallowed = if other == NumLock { 2 } else { 0 };
-            assert_eq!(play(hotkey, &[(other, true, 0), (other, false, 50), (Other, true, 60)]), (0, swallowed));
+            assert_eq!(play(hotkey, &[(key, true, 0), (key, true, 500), (key, true, 530), (key, false, 550)]), (1, 4 * own));
+            assert_eq!(play(hotkey, &[(key, true, 0), (key, false, 50), (key, true, 100), (key, false, 150)]), (2, 4 * own));
+            assert_eq!(play(hotkey, &[(other, true, 0), (other, false, 50), (Other, true, 60)]), (0, 0));
         }
     }
 
@@ -126,21 +131,23 @@ mod tests {
         assert_eq!(taps(&[0, 200, 400, 600]), 2);
         // счётчик времени Windows переполняется каждые 49 дней
         assert_eq!(taps(&[u32::MAX - 100, 100]), 1);
-        assert_eq!(play(Hotkey::DoubleNumLock, &[(NumLock, true, 0), (NumLock, true, 300), (NumLock, true, 330), (NumLock, false, 360)]), (0, 4));
+        assert_eq!(play(Hotkey::DoubleNumLock, &[(NumLock, true, 0), (NumLock, true, 300), (NumLock, true, 330), (NumLock, false, 360)]), (0, 0));
         assert_eq!(
             play(Hotkey::DoubleNumLock, &[(NumLock, true, 0), (NumLock, false, 40), (Other, true, 100), (Other, false, 120), (NumLock, true, 200), (NumLock, false, 240)]),
-            (0, 4)
+            (0, 0)
         );
     }
 
     #[test]
-    fn numlock_never_switches_off() {
+    fn numlock_is_passed_and_restored() {
         for (hotkey, _, _) in HOTKEYS {
             let mut d = Detector::new(hotkey);
             for (down, t) in [(true, 0), (true, 30), (false, 40), (true, 200), (false, 240)] {
-                assert!(d.key(NumLock, down, t, 500).swallow, "{:?}", hotkey);
+                let r = d.key(NumLock, down, t, 500);
+                assert!(!r.swallow, "{:?}", hotkey);
+                assert_eq!(r.restore, !down, "{:?}", hotkey);
             }
-            assert!(!d.key(Other, true, 300, 500).swallow);
+            assert_eq!(d.key(Other, false, 300, 500), Reaction::default());
         }
     }
 

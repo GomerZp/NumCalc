@@ -2,8 +2,8 @@
 1 ICON "app.ico"
 1 24 "app.manifest"
 1 VERSIONINFO
-FILEVERSION 0,14,0,0
-PRODUCTVERSION 0,14,0,0
+FILEVERSION 0,14,1,0
+PRODUCTVERSION 0,14,1,0
 FILEOS 0x40004
 FILETYPE 1
 BEGIN
@@ -12,9 +12,9 @@ BEGIN
     BLOCK "041904B0"
     BEGIN
       VALUE "FileDescription", "NumCalc — калькулятор выражений"
-      VALUE "FileVersion", "0.14.0"
+      VALUE "FileVersion", "0.14.1"
       VALUE "ProductName", "NumCalc"
-      VALUE "ProductVersion", "0.14.0"
+      VALUE "ProductVersion", "0.14.1"
       VALUE "InternalName", "numcalc"
       VALUE "OriginalFilename", "numcalc.exe"
     END
