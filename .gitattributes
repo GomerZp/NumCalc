@@ -1,0 +1,5 @@
+* text=auto eol=lf
+*.udf -text
+*.ico binary
+*.res binary
+*.png binary

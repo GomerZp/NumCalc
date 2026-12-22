@@ -1,0 +1,122 @@
+NumCalc — expression calculator
+
+WINDOW
+  NumLock — show or hide the window. Esc or × — hide to tray.
+  Another key: menu → "Hotkey".
+    NumLock — a single press.
+    Double NumLock — two quick presses; a single press does nothing.
+    Scroll Lock — the key does not switch its own mode.
+  While the program is running, NumLock is always on and the key cannot turn it off.
+  Tray icon: click to open, right-click for the menu.
+  Drag the window by any empty spot, resize it by the edges.
+  Three-line button — menu. ▼ — history. 123 — open or close the keypad.
+
+LINE
+  The result appears on the right as you type.
+  Enter — save to history          Ctrl+Enter — copy the result
+  Up / Down — past expressions     F4 or Ctrl+H — history list
+  Ctrl+E — clear the line          Ctrl+C, V, X, Z — as usual
+
+SHORTCUTS: PROGRAM
+  Ctrl+1…9   modes: Line, Simple, Business, Programmer,
+             Scientific, Machining, Unit converter, Dates and time,
+             Statistics
+  Ctrl+K     keypad                F10      menu
+  Ctrl+B     title and menu        Ctrl+D   next skin
+             (Ctrl+Shift+D — previous)
+  Ctrl+T     always on top         Ctrl+N   number pad left/right
+  Ctrl+G     degrees/radians/gradians Ctrl+F   line font
+  Ctrl+Shift+F  key font           Ctrl+Q   exit
+  Ctrl+Tab   next tab              Tab      next field
+  F1         this help
+
+SHORTCUTS: MEMORY
+  Ctrl+P M+    Ctrl+M M−    Ctrl+R MR    Ctrl+L MC
+
+SHORTCUTS: FUNCTIONS
+  Alt+Q sqrt(   Alt+S sin(   Alt+C cos(   Alt+T tan(
+  Alt+L ln(     Alt+G log(   Alt+A abs(   Alt+R round(
+  Alt+P pi      Alt+E e      Alt+X ^      Alt+F !
+  For the whole expression:
+  Alt+I 1/x     Alt+V + VAT  Alt+N − VAT  Alt+W VAT incl.   Alt+M 0.00
+
+WRITING EXPRESSIONS
+  + - * / ^ mod !, brackets. Decimal separator: point or comma.
+  Function arguments are separated by ";": Max(1;7;3)
+  Percent: 1200-15% = 1020
+
+FUNCTIONS
+  Trigonometry: Sin Cos Tan Sec Cosec Sinh Cosh Tanh
+    ArcSin ArcCos ArcTan ArcSec ArcCosec ArcSinh ArcCosh ArcTanh Hypot(X;Y) ArcTan2(Y;X)
+  Powers: Ln Exp Log2 Log10 Log(X) Log(base;X) Sqr Sqrt Cbrt Root(X;N) Fact
+  Angles of sin, arcsin and others: degrees (circle 360), radians (2π) or gradians (400).
+    RAD or GRAD is shown next to the result; no mark means degrees.
+  Numbers: Abs Round(X) Round(X;Y) Trunc Int Frac Odd Sign Money Floor Ceil
+    Gcd(12;18) Lcm(4;6)   nCr(49;6) nPr(5;2) — combinations and permutations
+  VAT: Vat NoVat VatIn. Rate: the line vat=20 in numcalc.ini (exit the program first)
+  Sets: Sum SumSQ Norm Count Max Min Avg Median Std StdP VarT VarP VarS
+  Angles: DegToRad RadToDeg GradToRad RadToGrad DegToGrad GradToDeg
+    DMSToDeg(d;m;s) DegToDMS(X)
+  Time: TimeToSec(h;m;s) SecToTime(X)
+  Text: Len("abc") Pos("b";"abc") Ord("A") Chr(65)
+  DegToDMS, SecToTime, Chr stand alone, not inside an expression.
+
+FINANCE (as in Excel: payments are negative; Type: 0 — end of period, 1 — beginning)
+  FVal(Rate;NPeriods;Payment;PresentValue;Type)
+  PVal(Rate;NPeriods;Payment;FutureValue;Type)
+  Paymt(Rate;NPeriods;PresentValue;FutureValue;Type)
+  IPaymt(Rate;Period;NPeriods;PresentValue;FutureValue;Type)
+  PPaymt(Rate;Period;NPeriods;PresentValue;FutureValue;Type)
+  NPer(Rate;Payment;PresentValue;FutureValue;Type)
+  IRate(NPeriods;Payment;PresentValue;FutureValue;Type)
+  IRR(Guess;Flow1;…;FlowN)
+  NPV(Rate;Type;Flow1;…;FlowN)
+  SLN(Cost;Salvage;Life)   SYD(Cost;Salvage;Life;Period)   DDB(Cost;Salvage;Life;Period)
+
+VARIABLES (kept until you exit)
+  M1=25*4  and Enter — store       M1*2 — use
+  ClearCell(1)   ClearCells(1;9)   CellIsEmpty(1)
+
+MODES
+  Business: memory and VAT.
+  Programmer: HEX DEC OCT BIN, 0x 0b 0o, and or xor not << >>.
+  Scientific: trigonometry, powers, logarithms.
+  Machining: rpm, speed, feed, thread, removal rate, triangle, taper,
+    hole coordinates on a bolt circle (angle from X+ counterclockwise), machining time,
+    drilling depth with the drill point (idle time in "Time" is per pass), theoretical turning roughness.
+    Fits: "20 H7", "20 g6" or a fit "20 H7/g6"; letters c d e f g h js k m n p r s,
+      sizes up to 500 mm, grades 4–16. Capital letter — hole, small letter — shaft.
+    Ball mill: stepover from scallop height (on a flat) or the reverse, effective diameter, rpm.
+    Helix: helical entry and thread milling. F is the feed at the part contour,
+      the result is the cutter center feed (Sinumerik with CFTCP; with CFC and G41/G42 the control converts it itself).
+    Weight: round D, plate A×B, tube D×wall, hex S (across flats).
+    Hardness: approximate HRC, HB, HV and tensile strength for carbon and alloy steels.
+    Your own materials: the "Material" list → "Add or edit…", file Materials.txt.
+      File line: name; density; HB hardness (optional).
+    Ctrl+Enter in a form field copies the whole result.
+    Cutting data is for reference only, check it against the tool catalogue.
+  Unit converter: length, mass, pressure, temperature, angle, area, volume, speed, torque.
+  Dates and time: between dates, date plus days, shift, time sum.
+  Statistics: numbers separated by ";" or space, comma is the decimal separator.
+    A column from Excel can be pasted into a field with Ctrl+V.
+    Entered values are kept when you switch tabs, until you exit.
+    Sample: sum, mean, median, range, deviations s and σ.
+    Cp, Cpk: the tolerance may be one-sided (leave the other field empty). Uses s of the whole
+      sample (strictly speaking, these are Pp and Ppk); rejects assume a normal distribution.
+    Interval: confidence interval of the mean, Student's t.
+    Regression: line y = k·x + b, r, R² and prediction.
+    Normal: share inside and outside the limits. Weighted: mean with weights.
+
+MENU
+  Mode, title and menu, language, skin (10 of them), hotkey, line and key fonts, same font,
+  number pad left/right, always on top, start with Windows,
+  angles in degrees/radians/gradians, saving and clearing history, help, about, exit.
+
+IF WINDOWS SAYS "UNKNOWN PUBLISHER"
+  The program has no paid digital signature. For the downloaded archive: right-click →
+  Properties → "Unblock" → OK, and only then extract it.
+
+.UDF FILES
+  All *.udf files in the program folder are read at startup:
+  name=value  or  name(X;Y)=formula,  ";" at the start and "//" are comments.
+  Loaded now:

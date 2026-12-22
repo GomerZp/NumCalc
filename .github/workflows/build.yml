@@ -1,0 +1,46 @@
+name: Сборка
+
+on:
+  push:
+    branches: [main]
+    tags: ["v*"]
+  pull_request:
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v7
+      # та же версия, что в rust-toolchain.toml
+      - name: Инструменты
+        run: rustup toolchain install 1.77.2 --profile minimal
+      - name: Тесты
+        run: cargo test --locked
+      - name: Сборка 64 бит
+        run: cargo build --release --locked --target x86_64-pc-windows-msvc
+      - name: Архив
+        shell: pwsh
+        run: |
+          New-Item -ItemType Directory pack | Out-Null
+          Copy-Item target/x86_64-pc-windows-msvc/release/numcalc.exe, udf/*.udf, README*.md pack
+          Compress-Archive pack/* numcalc-win64.zip
+      - uses: actions/upload-artifact@v7
+        with:
+          name: numcalc-win64
+          path: pack
+      # тег вида v0.15.0 публикует выпуск
+      - name: Выпуск
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: pwsh
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release view $env:GITHUB_REF_NAME *> $null
+          if ($LASTEXITCODE -eq 0) {
+            gh release upload $env:GITHUB_REF_NAME numcalc-win64.zip --clobber
+          } else {
+            gh release create $env:GITHUB_REF_NAME numcalc-win64.zip --generate-notes
+          }

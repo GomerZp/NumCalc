@@ -1,0 +1,22 @@
+; Materials for the "Weight" and "Hardness" tabs.
+; Line: name; density, g/cm³; HB hardness (optional)
+; Save the file and return to the calculator, the list updates by itself.
+; Reference values, hardness is for the usual delivery condition.
+Steel St3 (A36 type); 7,85; 131
+Steel 20 (C22 type); 7,85; 163
+Steel 45 (C45 type); 7,85; 197
+Steel 40Kh (41Cr4 type); 7,82; 217
+Stainless 12Kh18N10T (321 type); 7,92; 179
+Grey cast iron; 7,2
+Aluminium D16T (2024 type); 2,78; 105
+Aluminium AMg6; 2,64
+Aluminium 6061-T6; 2,7; 95
+Aluminium 7075-T6; 2,81; 150
+Brass LS59-1; 8,45
+Bronze BrAZh9-4; 7,6
+Copper; 8,94
+Titanium VT6 (Ti-6Al-4V type); 4,43
+Cast nylon PA6; 1,15
+Acetal POM; 1,41
+PTFE; 2,2
+MDF; 0,75

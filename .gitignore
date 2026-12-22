@@ -1,0 +1,10 @@
+/target
+*.o
+# настройки и данные запущенной программы
+numcalc.ini
+numcalc_history.txt
+/Материалы.txt
+/Матеріали.txt
+/Materials.txt
+/Materiały.txt
+/dist

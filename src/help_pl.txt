@@ -1,0 +1,122 @@
+NumCalc — kalkulator wyrażeń
+
+OKNO
+  NumLock — pokaż lub ukryj okno. Esc lub × — ukryj w zasobniku.
+  Inny klawisz: menu → „Klawisz wywołania”.
+    NumLock — jedno naciśnięcie.
+    Podwójny NumLock — dwa szybkie naciśnięcia; pojedyncze nic nie robi.
+    Scroll Lock — klawisz nie przełącza swojego trybu.
+  Gdy program działa, NumLock jest zawsze włączony i klawiszem nie można go wyłączyć.
+  Ikona w zasobniku: kliknięcie otwiera, prawy przycisk — menu.
+  Okno przeciąga się za wolne miejsce, rozmiar zmienia się za krawędzie.
+  Przycisk z trzema kreskami — menu. ▼ — historia. 123 — otwórz lub zamknij klawiaturę.
+
+WIERSZ
+  Wynik widać po prawej podczas pisania.
+  Enter — zapisz w historii        Ctrl+Enter — kopiuj wynik
+  W górę / W dół — poprzednie wyrażenia F4 lub Ctrl+H — lista historii
+  Ctrl+E — wyczyść wiersz          Ctrl+C, V, X, Z — jak zwykle
+
+SKRÓTY: PROGRAM
+  Ctrl+1…9   tryby: Linia, Prosty, Ekonomiczny, Programisty,
+             Naukowy, Obróbka, Przelicznik jednostek, Daty i czas,
+             Statystyka
+  Ctrl+K     klawiatura            F10      menu
+  Ctrl+B     tytuł i menu          Ctrl+D   następna skórka
+             (Ctrl+Shift+D — poprzednia)
+  Ctrl+T     zawsze na wierzchu    Ctrl+N   blok numeryczny z lewej/prawej
+  Ctrl+G     stopnie/radiany/grady Ctrl+F   czcionka wiersza
+  Ctrl+Shift+F  czcionka klawiszy  Ctrl+Q   zakończ
+  Ctrl+Tab   następna karta        Tab      następne pole
+  F1         ta pomoc
+
+SKRÓTY: PAMIĘĆ
+  Ctrl+P M+    Ctrl+M M−    Ctrl+R MR    Ctrl+L MC
+
+SKRÓTY: FUNKCJE
+  Alt+Q sqrt(   Alt+S sin(   Alt+C cos(   Alt+T tan(
+  Alt+L ln(     Alt+G log(   Alt+A abs(   Alt+R round(
+  Alt+P pi      Alt+E e      Alt+X ^      Alt+F !
+  Dla całego wyrażenia:
+  Alt+I 1/x     Alt+V + VAT  Alt+N − VAT  Alt+W w tym VAT   Alt+M 0,00
+
+ZAPIS WYRAŻEŃ
+  + - * / ^ mod !, nawiasy. Część ułamkowa: kropka lub przecinek.
+  Argumenty funkcji rozdziela ";": Max(1;7;3)
+  Procenty: 1200-15% = 1020
+
+FUNKCJE
+  Trygonometria: Sin Cos Tan Sec Cosec Sinh Cosh Tanh
+    ArcSin ArcCos ArcTan ArcSec ArcCosec ArcSinh ArcCosh ArcTanh Hypot(X;Y) ArcTan2(Y;X)
+  Potęgi: Ln Exp Log2 Log10 Log(X) Log(podstawa;X) Sqr Sqrt Cbrt Root(X;N) Fact
+  Kąty sin, arcsin i innych: stopnie (okrąg 360), radiany (2π) lub grady (400).
+    Obok wyniku widać RAD lub GRAD; brak oznaczenia to stopnie.
+  Liczby: Abs Round(X) Round(X;Y) Trunc Int Frac Odd Sign Money Floor Ceil
+    Gcd(12;18) Lcm(4;6) — NWD i NWW   nCr(49;6) nPr(5;2) — kombinacje i wariacje
+  VAT: Vat NoVat VatIn. Stawka: wiersz vat=20 w numcalc.ini (najpierw zakończ program)
+  Zbiory: Sum SumSQ Norm Count Max Min Avg Median Std StdP VarT VarP VarS
+  Kąty: DegToRad RadToDeg GradToRad RadToGrad DegToGrad GradToDeg
+    DMSToDeg(st;m;s) DegToDMS(X)
+  Czas: TimeToSec(g;m;s) SecToTime(X)
+  Tekst: Len("abc") Pos("b";"abc") Ord("A") Chr(65)
+  DegToDMS, SecToTime, Chr pisze się osobno, nie wewnątrz wyrażenia.
+
+FINANSE (jak w Excelu: wypłaty ze znakiem minus; Type: 0 — koniec okresu, 1 — początek)
+  FVal(Rate;NPeriods;Payment;PresentValue;Type)
+  PVal(Rate;NPeriods;Payment;FutureValue;Type)
+  Paymt(Rate;NPeriods;PresentValue;FutureValue;Type)
+  IPaymt(Rate;Period;NPeriods;PresentValue;FutureValue;Type)
+  PPaymt(Rate;Period;NPeriods;PresentValue;FutureValue;Type)
+  NPer(Rate;Payment;PresentValue;FutureValue;Type)
+  IRate(NPeriods;Payment;PresentValue;FutureValue;Type)
+  IRR(Guess;Przepływ1;…;PrzepływN)
+  NPV(Rate;Type;Przepływ1;…;PrzepływN)
+  SLN(Cost;Salvage;Life)   SYD(Cost;Salvage;Life;Period)   DDB(Cost;Salvage;Life;Period)
+
+ZMIENNE (do zakończenia programu)
+  M1=25*4  i Enter — zapisz        M1*2 — użyj
+  ClearCell(1)   ClearCells(1;9)   CellIsEmpty(1)
+
+TRYBY
+  Ekonomiczny: pamięć i VAT.
+  Programisty: HEX DEC OCT BIN, 0x 0b 0o, and or xor not << >>.
+  Naukowy: trygonometria, potęgi, logarytmy.
+  Obróbka: obroty, prędkość, posuw, gwint, wydajność skrawania, trójkąt, stożek,
+    współrzędne otworów na okręgu (kąt od X+ przeciwnie do ruchu wskazówek zegara), czas obróbki,
+    głębokość wiercenia ze stożkiem wiertła (ruch jałowy w „Czasie” — na każde przejście), teoretyczna chropowatość przy toczeniu.
+    Tolerancje: "20 H7", "20 g6" lub pasowanie "20 H7/g6"; litery c d e f g h js k m n p r s,
+      wymiary do 500 mm, klasy 4–16. Wielka litera — otwór, mała — wałek.
+    Frez kulisty: krok z wysokości grzebienia (na płaszczyźnie) lub odwrotnie, średnica robocza, obroty.
+    Śrubowa: zagłębianie po linii śrubowej i frezowanie gwintów. F — posuw na konturze detalu,
+      wynik — posuw środka frezu (Sinumerik z CFTCP; przy CFC z G41/G42 sterowanie przelicza samo).
+    Masa: pręt D, płyta A×B, rura D×ścianka, sześciokąt S (pod klucz).
+    Twardość: przybliżone HRC, HB, HV i wytrzymałość — dla stali węglowych i stopowych.
+    Własne materiały: lista „Materiał” → „Dodaj lub zmień…”, plik Materiały.txt.
+      Wiersz pliku: nazwa; gęstość; twardość HB (opcjonalnie).
+    Ctrl+Enter w polu formularza kopiuje cały wynik.
+    Parametry skrawania są orientacyjne, sprawdzaj je w katalogu narzędzi.
+  Przelicznik jednostek: długość, masa, ciśnienie, temperatura, kąt, pole, objętość, prędkość, moment.
+  Daty i czas: między datami, data plus dni, zmiana, suma czasu.
+  Statystyka: liczby rozdziela ";" lub spacja, przecinek to część ułamkowa.
+    Kolumnę z Excela wkleja się do pola przez Ctrl+V.
+    Wpisane wartości są pamiętane przy zmianie kart, do zakończenia programu.
+    Próba: suma, średnia, mediana, rozstęp, odchylenia s i σ.
+    Cp, Cpk: tolerancja może być jednostronna (drugie pole puste). Liczone z s całej
+      próby (ściśle mówiąc, to Pp i Ppk); braki — przy założeniu rozkładu normalnego.
+    Przedział: przedział ufności średniej według Studenta.
+    Regresja: prosta y = k·x + b, r, R² i prognoza.
+    Normalny: udział wewnątrz i poza granicami. Ważona: średnia z wagami.
+
+MENU
+  Tryb, tytuł i menu, język (Language), skórka (10 sztuk), klawisz wywołania, czcionki wiersza i klawiszy, jednakowe czcionki,
+  blok numeryczny z lewej/prawej, zawsze na wierzchu, uruchamianie z Windows,
+  kąty w stopniach/radianach/gradach, zapis i czyszczenie historii, pomoc, o programie, zakończenie.
+
+GDY WINDOWS PISZE „NIEZNANY WYDAWCA”
+  Program nie ma płatnego podpisu cyfrowego. Dla pobranego archiwum: prawy przycisk →
+  Właściwości → „Odblokuj” → OK, i dopiero potem rozpakuj.
+
+PLIKI .UDF
+  Wszystkie *.udf z folderu programu są czytane przy starcie:
+  nazwa=wartość  lub  nazwa(X;Y)=wzór,  ";" na początku i "//" to komentarze.
+  Teraz wczytano:

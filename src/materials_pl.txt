@@ -1,0 +1,22 @@
+; Materiały dla kart „Masa” i „Twardość”.
+; Wiersz: nazwa; gęstość, g/cm³; twardość HB (opcjonalnie)
+; Zapisz plik i wróć do kalkulatora, lista odświeży się sama.
+; Wartości orientacyjne, twardość dla zwykłego stanu dostawy.
+Stal St3; 7,85; 131
+Stal 20; 7,85; 163
+Stal 45; 7,85; 197
+Stal 40Ch (typ 41Cr4); 7,82; 217
+Nierdzewna 12Ch18N10T (typ 321); 7,92; 179
+Żeliwo szare; 7,2
+Aluminium D16T (typ 2024); 2,78; 105
+Aluminium AMg6; 2,64
+Aluminium 6061-T6; 2,7; 95
+Aluminium 7075-T6; 2,81; 150
+Mosiądz LS59-1; 8,45
+Brąz BrAZh9-4; 7,6
+Miedź; 8,94
+Tytan WT6 (typ Ti-6Al-4V); 4,43
+Poliamid lany PA6; 1,15
+Poliacetal POM; 1,41
+PTFE (teflon); 2,2
+MDF; 0,75
